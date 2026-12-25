@@ -31,7 +31,7 @@ license: MIT (see ATTRIBUTION.md; sections adapted from CC BY 4.0 smixs/visual-s
 
 ## 进入制作
 
-**开拍前**，多段生成或重剪连续戏先读[如何决定一条拍多长、在哪儿接](references/model-routing.md#先试可能让整场戏报废的那一步)。按表演需要定长短，先试接最容易断的两个片段。想清楚哪件东西必须一直认得出，哪一刻才允许它变。
+**开拍前**，多段生成或重剪连续戏先读[如何决定一条拍多长、在哪儿接](references/model-routing.md#先试可能让整场戏报废的那一步)。按表演需要定长短，先试接最容易断的两个片段。想清楚哪件东西必须一直认得出，哪一刻才允许它变；多场并发拍片前建一份[一页纸场记](assets/continuity-state.template.md)锁资产版本号与现场状态。
 
 **取件与剪辑**，一条素材中有自动切镜，或关键对象多次出现时，按[跟着同一个对象看](references/production-lessons.md#取件与连续性)跨镜核对。补反应、接多段原声时，按[前后连放](references/production-lessons.md#试剪与原声)验证备用镜头和听感，确认后再算可用。
 

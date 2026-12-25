@@ -1,7 +1,60 @@
 #!/usr/bin/env node
 // 完整解码主画面，逐条检查音轨。只给复看位置，不给成片签字。
-import { basename } from 'node:path'
+import { basename, extname } from 'node:path'
+import { closeSync, openSync, readSync, statSync } from 'node:fs'
 import { probe, filePath, run, rational, round, parseCLI, isMain, readJSON } from './media.mjs'
+
+/**
+ * Inspect top-level ISO BMFF / MP4 boxes without reading media payloads
+ * to determine whether `moov` appears before `mdat` (+faststart).
+ */
+export function inspectMp4Faststart(path) {
+  const ext = extname(path).toLowerCase()
+  if (!['.mp4', '.m4v', '.mov'].includes(ext)) {
+    return { is_mp4: false, has_moov: false, has_mdat: false, moov_before_mdat: null, atoms: [] }
+  }
+  const size = statSync(path).size
+  const fd = openSync(path, 'r')
+  const buf = Buffer.alloc(16)
+  const atoms = []
+  let offset = 0, guard = 0
+  try {
+    while (offset + 8 <= size && guard < 256) {
+      guard++
+      const n = readSync(fd, buf, 0, Math.min(16, size - offset), offset)
+      if (n < 8) break
+      const s32 = buf.readUInt32BE(0)
+      const type = buf.subarray(4, 8).toString('ascii')
+      let boxSize = s32
+      if (s32 === 1) {
+        if (n < 16) break
+        boxSize = Number(buf.readBigUInt64BE(8))
+      } else if (s32 === 0) {
+        boxSize = size - offset
+      }
+      if (!Number.isFinite(boxSize) || boxSize < 8) break
+      atoms.push(type)
+      offset += boxSize
+    }
+  } finally {
+    closeSync(fd)
+  }
+  const moovIdx = atoms.indexOf('moov'), mdatIdx = atoms.indexOf('mdat')
+  const hasMoov = moovIdx !== -1, hasMdat = mdatIdx !== -1
+  return { is_mp4: true, has_moov: hasMoov, has_mdat: hasMdat, moov_before_mdat: hasMoov && hasMdat ? moovIdx < mdatIdx : null, atoms }
+}
+
+/**
+ * Compute byte-level SHA-256 hash of a compressed audio stream (packet payload)
+ * without re-encoding, to verify lossless audio pass-through during video repair/remux.
+ */
+export function computeAudioStreamHash(path, streamSpec = '0:a:0') {
+  const item = filePath(path)
+  const res = run('ffmpeg', ['-v', 'error', '-nostdin', '-protocol_whitelist', 'file', '-i', item, '-map', streamSpec, '-c:a', 'copy', '-f', 'hash', '-hash', 'sha256', '-'], 180000)
+  const m = res.stdout.match(/SHA256=([0-9a-fA-F]{64})/)
+  if (!m) throw Error('未读取到音轨哈希输出：' + res.stdout.trim())
+  return m[1].toLowerCase()
+}
 
 function spots(log,pattern) {
   return [...log.matchAll(pattern)].map(m=>({start_s:+m[1],end_s:+m[2]}))
@@ -86,7 +139,7 @@ function cutCompare(path,v,filename){
     planned:plan.length,detected:candidates.length,unexpected,joins,
     subtle:plan.filter(p=>!candidates.some(c=>Math.abs(c.frame-p.frame)<=1)),candidates}
 }
-export function review(input,expect='auto',detail=false,timeline=null){
+export function review(input,expect='auto',detail=false,timeline=null,opts={}){
   if(!['auto','required','absent'].includes(expect)) throw Error('--audio 只能为 auto、required 或 absent')
   const path=filePath(input),meta=probe(path),v=meta.videos[0],errors=[],notes=[]
   if(!v)throw Error('没有可播放画面，附图不计作视频')
@@ -99,6 +152,12 @@ export function review(input,expect='auto',detail=false,timeline=null){
   if(timeline)video.cut_review=cutCompare(path,v,timeline)
   if(meta.videos.length>1)notes.push('多视频轨，仅检查第一条非封面视频流')
   if(rational(v.fps)!==rational(v.nominal_fps))notes.push('平均帧率与标称值不同，逐帧核对时间基')
+  const faststart=inspectMp4Faststart(path)
+  if(faststart.is_mp4&&faststart.has_moov&&faststart.has_mdat&&!faststart.moov_before_mdat){
+    const msg='MP4 的 moov 位于 mdat 之后，缺少 +faststart（在线播放与拖动前建议用 -movflags +faststart 复封装）'
+    if(opts?.requireFaststart)errors.push(msg)
+    else notes.push(msg)
+  }
   if(!meta.audios.length){
     if(expect==='required')errors.push('要求音轨但文件没有音轨')
     else if(expect==='auto')notes.push('无音轨，请确认全静音意图')
@@ -116,17 +175,37 @@ export function review(input,expect='auto',detail=false,timeline=null){
     if(+meter.input_tp>=0)notes.push('音轨 '+a.index+' 真峰值达到或超过 0 dBTP，复听是否失真')
     return {...a,delta_start_s:start,delta_end_s:end,integrated_LUFS:val(meter.input_i),true_peak_dBTP:val(meter.input_tp),range_LU:val(meter.input_lra),silence:pairs(aLog,'silence',a.duration_s)}
   })
-  return {file:basename(path),ok:!errors.length,scope:'本地解码和技术信号检测，非连续视听或艺术审片。时间为各流解码时间，可能有非零起点。',container_s:meta.container_s,video,audio,extra_streams:[...meta.others,...meta.videos.slice(1)],
+  let audio_verification=null
+  if(opts?.verifyAudioSource){
+    const refPath=filePath(opts.verifyAudioSource)
+    const streamSpec=opts.audioStream||'0:a:0'
+    const expected=computeAudioStreamHash(refPath,streamSpec)
+    const actual=computeAudioStreamHash(path,streamSpec)
+    const matched=expected===actual
+    audio_verification={reference:basename(refPath),stream:streamSpec,expected_sha256:expected,actual_sha256:actual,matched}
+    if(!matched)errors.push('原音轨流 sha256 不一致（预期 '+expected.slice(0,16)+'…，实得 '+actual.slice(0,16)+'…），原声已被改写')
+  }
+  return {file:basename(path),ok:!errors.length,scope:'本地解码和技术信号检测，非连续视听或艺术审片。时间为各流解码时间，可能有非零起点。',container_s:meta.container_s,faststart,audio_verification,video,audio,extra_streams:[...meta.others,...meta.videos.slice(1)],
     thresholds:{black_s:0.10,black_pixel:0.10,freeze_s:0.6,freeze_dB:-55,silence_s:0.40,silence_dB:-50},notes,errors}
 }
 function main(){
-  const o=parseCLI(process.argv.slice(2),['audio','timeline'],['json','detail'])
-  if(!o.file)throw Error('用法 node review_media.mjs 影片.mp4 [--audio auto|required|absent] [--detail] [--timeline 剪辑.json] [--json]')
-  const r=review(o.file,o.audio,o.detail,o.timeline)
+  const o=parseCLI(process.argv.slice(2),['audio','timeline','verify-audio-source','audio-stream'],['json','detail','require-faststart'])
+  if(!o.file)throw Error('用法 node review_media.mjs 影片.mp4 [--audio auto|required|absent] [--detail] [--timeline 剪辑.json] [--verify-audio-source 原片.mp4] [--require-faststart] [--json]')
+  const r=review(o.file,o.audio,o.detail,o.timeline,{
+    verifyAudioSource:o['verify-audio-source'],
+    audioStream:o['audio-stream'],
+    requireFaststart:!!o['require-faststart']
+  })
   if(o.json)console.log(JSON.stringify(r,null,2))
   else{
     const v=r.video
     console.log(r.file+'  '+v.width+'×'+v.height+'  '+v.fps+' fps  '+v.duration_s+' 秒  解码 '+v.decoded_frames+' 帧  旋转 '+v.rotation+'°')
+    if(r.faststart?.is_mp4&&r.faststart.moov_before_mdat!==null){
+      console.log('faststart  '+(r.faststart.moov_before_mdat?'已前置（moov 在 mdat 前）':'未前置（建议 -movflags +faststart）'))
+    }
+    if(r.audio_verification){
+      console.log('原音轨核对  '+(r.audio_verification.matched?'字节级一致':'不一致')+'  '+r.audio_verification.actual_sha256.slice(0,16)+'… vs '+r.audio_verification.reference)
+    }
     const list=(name,a)=>console.log(name+' '+a.length+' 段 '+a.slice(0,16).map(x=>x.start_s+'–'+(x.end_s??'?')+(x.changes?'〔局部变化 '+x.changes.pairs+' 对〕':'')).join(' ')+(a.length>16?' …详见 --json':''))
     list('近黑',v.black);list('近静帧',v.freeze)
     if(v.local_change)console.log(v.local_change.scope)

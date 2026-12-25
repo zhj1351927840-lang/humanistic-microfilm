@@ -12,6 +12,8 @@
 | 成片抽样可能跳过关键动作，要回到指定的显示帧 | [evidence.mjs 的帧窗口](rehearsal.md) |
 | 目录批查可变帧率，或一条成片自动按镜头拼静态总览 | [rushes.mjs 的时标和镜头联系表](media-checks.md) |
 | 开发期整张分镜、生成块、预算和参考状态 | 下节 `audit_storyboard.mjs` |
+| 多镜并发防穿帮、资产版本号与串/并行排单 | [一页纸场记模板](../assets/continuity-state.template.md) |
+| 片头字卡、数据看板、UI 演示等精准图文动效（Code2Video） | `code2video.mjs`（`init`/`render`/`verify`，本地 Chrome + FFmpeg 零依赖渲染与独立验帧；复杂时间轴可选 `npx hyperframes`） |
 | 一条失手时，前后两镜是否争同一段备用素材 | 本页「试剪掉一条」和[输入例](../assets/coverage.json) |
 | 实际剪辑源区间和接缝、取样冷读、技术复看 | 后三节 `cut.mjs`、`screening_pack.mjs`、`review_media.mjs` |
 
@@ -104,6 +106,10 @@ node scripts/screening_pack.mjs workprint.mp4 --out passage --from 3 --to 8 --fp
 ```sh
 node scripts/review_media.mjs workprint.mp4 --audio required --detail --json
 node scripts/review_media.mjs workprint.mp4 --timeline edit.json --audio required --json
+node scripts/review_media.mjs fixed.mp4 --verify-audio-source original.mp4 --require-faststart --json
+node scripts/code2video.mjs init title_card
+node scripts/code2video.mjs render title_card/index.html --out out.mp4 --width 1280 --height 720 --fps 30 --frames 90 --probe-out probe.json --probe-selectors '{"clicks":"#clicks","progress":"#progress"}'
+node scripts/code2video.mjs verify out.mp4 --spec title_card/verify.json --probe probe.json
 ```
 
 直切对照表用上面实剪的 `fps` 和 `cuts`，包括片尾。每条 `src` 对应唯一的源文件，按实剪帧边界填入。读 `video.cut_review.joins`，其中 `frame` 是切后首帧，`before`、`after` 给两侧的源标识和从零起算的帧号。相同源标识的 `gap_frames` 为正时先查跳过的原动作，为负时回查倒叙或重用。所有计划剪点都保留，段内强变化另外列作候选。仅适用于同时间基原速直切，变速、合成、叠化或变帧率应先查实际工程映射。需按[逐刀回源](acceptance-gate.md#媒体检查)核实原因。
@@ -112,4 +118,4 @@ node scripts/review_media.mjs workprint.mp4 --timeline edit.json --audio require
 
 黑底线条、小幅手势或少量明亮像素可能被全幅检测误判成静帧。用 `--detail` 再逐帧找局部亮度差超过 36（8 位亮度）的变化外接框，并报告各可疑段内首末位置与相邻画格对数。颗粒和编码变化也能触发，缓慢暗部和等亮度色彩变化可能漏掉。它能帮助找复看位置，不能判定对象、意图或表演。
 
-检查主画面和每条音轨，可用 `--audio auto|required|absent` 表示未指定、必须有轨、必须无轨。无轨与有一条全静音轨有别。读综合响度和真峰值 **输入测量**，不会改音量。近黑、低声、静帧的检测阈值见 JSON，仅作定位，极短异常可能漏掉。先检查声画起止时间，别将端点相同当作口型证明。解码与分析每次子进程最长十分钟。另按[审片](acceptance-gate.md)复看接缝、关键声和实际放映画面。
+检查主画面和每条音轨，可用 `--audio auto|required|absent` 表示未指定、必须有轨、必须无轨。无轨与有一条全静音轨有别。自动检查 MP4/MOV 是否已做 `faststart`（`moov` 前置，传 `--require-faststart` 转为硬报错）；局部修画面要求保留原声时，传 `--verify-audio-source 原片.mp4` 按 `-c:a copy` 裸流比对 `sha256` 证明原音轨字节级未改动。读综合响度和真峰值 **输入测量**，不会改音量。近黑、低声、静帧的检测阈值见 JSON，仅作定位，极短异常可能漏掉。先检查声画起止时间，别将端点相同当作口型证明。解码与分析每次子进程最长十分钟。Code2Video 片段用 `code2video.mjs` 基于本机 Chrome/Edge CDP 与 FFmpeg 零依赖逐帧渲染（加 `--transparent` 可导出 `.webm`/`.mov` 透明通道叠加轨），并用独立于渲染代码的 `verify.json` 做真实帧数、分辨率、`faststart`、亮度与观测读数验收。另按[审片](acceptance-gate.md)复看接缝、关键声和实际放映画面。

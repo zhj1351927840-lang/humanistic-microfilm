@@ -16,7 +16,7 @@
   <a href="https://agentskills.io"><img src="https://img.shields.io/badge/Agent_Skill-agentskills.io-1f2328?style=flat-square" alt="Agent Skill"></a>
   <a href="skills/humanistic-microfilm/SKILL.md"><img src="https://img.shields.io/badge/SKILL.md-42_lines-2d333b?style=flat-square" alt="SKILL.md 42 lines"></a>
   <a href="skills/humanistic-microfilm/references/lessons.jsonl"><img src="https://img.shields.io/badge/Self--Evolving_Memory-74_verified_lessons-b5543c?style=flat-square" alt="74 Verified Lessons"></a>
-  <a href="#开拍前把账算穿13-个零依赖排演与取证脚本"><img src="https://img.shields.io/badge/Node_22_CLI-13_zero--dep_tools-255c6e?style=flat-square" alt="13 Zero-Dep Tools"></a>
+  <a href="#开拍前把账算穿14-个零依赖排演与取证脚本"><img src="https://img.shields.io/badge/Node_22_CLI-14_zero--dep_tools-255c6e?style=flat-square" alt="14 Zero-Dep Tools"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT_%2B_CC_BY_4.0-57606a?style=flat-square" alt="MIT + CC BY 4.0"></a>
 </p>
 
@@ -44,8 +44,8 @@
 | :--- | :--- |
 | **01 · 活的片场大脑** | `lessons.mjs`（97 行原生代码）+ 版本化 `lessons.jsonl`。拍前按阶段自动召回，拍后与收到反馈自动沉淀，新片撞出反例自己把 `v1` 升到 `v2`、`v3` 或停用旧规。**仓库开箱自带 74 条实片核实经验（80 条演进记录）。** |
 | **02 · 42 行极简入口 + 按节路由** | [SKILL.md](skills/humanistic-microfilm/SKILL.md) 死守 42 行，14 篇电影工业手记通过 `guide.mjs` 按问题精准取节。单句改词零工具开销，复杂多镜才展开对应片场科室。 |
-| **03 · 零额度物理排演引擎** | 13 个零依赖 Node 22 CLI（1,950+ 行纯原生代码，零 `npm install`）。开拍前跑 3D 视锥遮挡 SVG、30 组快慢交错手位压测、单条失手备用帧回溯求解、双屏展厅观看窗口求解。 |
-| **04 · 盲审隔离 + 逐帧取证** | 一键剥离导演阐述输出匿名看听包（`screening_pack.mjs`），盲审初判前强制隔离历史经验库；`review_media.mjs` 逐刀查隐藏 AI 自切、局部亮度静帧与 LUFS/dBTP，未 1x 常速完整听看绝不签发「确认交付版」。 |
+| **03 · 零额度物理排演与精准渲染引擎** | 14 个零依赖 Node 22 CLI（3,000+ 行纯原生代码，零 `npm install`）。开拍前跑 3D 视锥遮挡 SVG、30 组快慢交错手位压测、单条失手备用帧回溯求解、双屏展厅观看窗口求解，并支持 Code2Video 确定性逐帧代码渲染与独立验帧。 |
+| **04 · 盲审隔离 + 逐帧与字节级取证** | 一键剥离导演阐述输出匿名看听包（`screening_pack.mjs`），盲审初判前强制隔离历史经验库；`review_media.mjs` 逐刀查隐藏 AI 自切、局部亮度静帧、LUFS/dBTP、MP4 `faststart` 与原音轨字节级 `sha256` 无损比对，未 1x 常速完整听看绝不签发「确认交付版」。 |
 
 ---
 
@@ -283,9 +283,9 @@ node scripts/guide.mjs --id "voices#2"  # 只拉取“对白太整齐 / 三人�
 
 ---
 
-## 开拍前把账算穿：13 个零依赖排演与取证脚本
+## 开拍前把账算穿：14 个零依赖排演与取证脚本
 
-全部位于 [skills/humanistic-microfilm/scripts/](skills/humanistic-microfilm/scripts)，共 **1,950+ 行纯原生 Node 22 代码**，统一支持 `--json` 机器可读输出与规范退出码（`0` 无冲突、`1` 检出冲突、`2` 参数或环境异常）。以下均为仓库内置样例直接实跑产出：
+全部位于 [skills/humanistic-microfilm/scripts/](skills/humanistic-microfilm/scripts)，共 **3,000+ 行纯原生 Node 22 代码**，统一支持 `--json` 机器可读输出与规范退出码（`0` 无冲突、`1` 检出冲突、`2` 参数或环境异常）。以下均为仓库内置样例直接实跑产出：
 
 ### 1. 3D 镜位投影、点间通视与单面道具检测（`stage.mjs`）
 
@@ -348,7 +348,7 @@ node scripts/coverage.mjs assets/coverage.json
 撤掉 侧面旧条    有组合
 ```
 
-### 全部 13 个零依赖脚本速查
+### 全部 14 个零依赖脚本速查
 
 | 脚本 | 干什么用 | 需 FFmpeg |
 | :--- | :--- | :---: |
@@ -363,14 +363,15 @@ node scripts/coverage.mjs assets/coverage.json
 | `rushes.mjs` | 目录批查真实显示时标（精准识破 VFR）与自动/手选镜头联系表 | 是 |
 | `evidence.mjs` | 按显示帧序精确导出关键动作前后 PNG，量化固定步长抽样的漏帧风险 | 是 |
 | `screening_pack.mjs` | 剥离导演意图，输出纯序号抽帧页与分页单声道听音副本用于独立盲审 | 是 |
-| `review_media.mjs` | 检测解码、黑帧、静音、LUFS/dBTP、局部亮度外接框静帧（`--detail`）与计划剪点外的隐藏 AI 自切 | 是 |
+| `review_media.mjs` | 检测解码、黑帧、静音、LUFS/dBTP、局部亮度静帧（`--detail`）、隐藏 AI 自切、MP4 `faststart`（`--require-faststart`）与原音轨字节级 `sha256` 无损比对（`--verify-audio-source`） | 是 |
+| `code2video.mjs` | 基于本机 Chrome/Edge CDP + FFmpeg 的零依赖确定性 HTML/CSS/SVG 逐帧渲染（支持 `--transparent` 透明叠加）与独立 `verify.json` 验帧 | 是 |
 | `media.mjs` | 供媒体脚本共用的 `ffprobe`/`ffmpeg` 调用封装 | 是 |
 
 ---
 
 ## 诚实交付边界
 
-任何自动脚本（包括上面这 13 个）都无权替作品签署艺术通过。[acceptance-gate.md](skills/humanistic-microfilm/references/acceptance-gate.md) 按真实证据把交付严格分成四级：
+任何自动脚本（包括上面这 14 个）都无权替作品签署艺术通过。[acceptance-gate.md](skills/humanistic-microfilm/references/acceptance-gate.md) 按真实证据把交付严格分成四级：
 
 1. **剧本 / 分镜 / 局部预演**：只证明纸面结构、几何或局部试剪，不代表全片效果。
 2. **未完成**：关键动作缺口、解码异常或违反硬约束，明列缺口与可复用部分。
@@ -385,6 +386,7 @@ node scripts/coverage.mjs assets/coverage.json
 humanistic-microfilm/
 ├── README.md
 ├── README.en.md
+├── CHANGELOG.md                              # 版本更新说明
 ├── install.mjs                               # 零依赖多平台离线安装器（支持国内/海外全 Agent，升级自动保留经验库）
 ├── LICENSE
 ├── CONTRIBUTING.md
@@ -395,10 +397,10 @@ humanistic-microfilm/
     └── humanistic-microfilm/                 # 标准 Agent Skill 目录（支持 npx skills add）
         ├── SKILL.md                          # 42 行极简入口
         ├── ATTRIBUTION.md                    # 完整上游开源项目与导演/学术方法溯源
-        ├── assets/                           # 5 份可运行排演样例
+        ├── assets/                           # 5 份可运行排演样例 + 1 份一页纸场记模板
         ├── references/                       # 14 篇导演手记 + 74 条实战经验库 lessons.jsonl
-        ├── scripts/                          # 13 个零依赖 Node 22 CLI
-        └── tests/                            # 自动化单测（lessons.test.mjs）
+        ├── scripts/                          # 14 个零依赖 Node 22 CLI（含 Code2Video 渲染与验帧）
+        └── tests/                            # 自动化单测（lessons.test.mjs, precision-tools.test.mjs）
 ```
 
 一条命令验证全套测试与样例：

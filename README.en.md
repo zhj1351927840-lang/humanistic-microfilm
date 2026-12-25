@@ -16,7 +16,7 @@
   <a href="https://agentskills.io"><img src="https://img.shields.io/badge/Agent_Skill-agentskills.io-1f2328?style=flat-square" alt="Agent Skill"></a>
   <a href="skills/humanistic-microfilm/SKILL.md"><img src="https://img.shields.io/badge/SKILL.md-42_lines-2d333b?style=flat-square" alt="SKILL.md 42 lines"></a>
   <a href="skills/humanistic-microfilm/references/lessons.jsonl"><img src="https://img.shields.io/badge/Self--Evolving_Memory-74_verified_lessons-b5543c?style=flat-square" alt="74 Verified Lessons"></a>
-  <a href="#compute-before-you-burn-credits-13-zero-dependency-clis"><img src="https://img.shields.io/badge/Node_22_CLI-13_zero--dep_tools-255c6e?style=flat-square" alt="13 Zero-Dep Tools"></a>
+  <a href="#compute-before-you-burn-credits-14-zero-dependency-clis"><img src="https://img.shields.io/badge/Node_22_CLI-14_zero--dep_tools-255c6e?style=flat-square" alt="14 Zero-Dep Tools"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT_%2B_CC_BY_4.0-57606a?style=flat-square" alt="MIT + CC BY 4.0"></a>
 </p>
 
@@ -25,7 +25,7 @@
   Forged across dozens of real multi-shot AI microfilms and animations. Stop treating AI filmmaking like a slot machine: prove blocking, timing, and backup coverage before burning a credit, then let the skill learn from every cut you ship. Model-agnostic across Seedance, Kling, Wan, Hailuo, Runway, Veo, Sora, and live-action workflows.
 </p>
 
-> **Language note:** `SKILL.md`, `references/*.md`, and `references/lessons.jsonl` are authored in Chinese, crafted specifically for natural Chinese dialogue, subtext, and directing judgment. All 13 Node 22 CLI tools work on any language's film project with structured JSON and SVG output.
+> **Language note:** `SKILL.md`, `references/*.md`, and `references/lessons.jsonl` are authored in Chinese, crafted specifically for natural Chinese dialogue, subtext, and directing judgment. All 14 Node 22 CLI tools work on any language's film project with structured JSON and SVG output.
 
 ---
 
@@ -46,8 +46,8 @@ Anyone who has actually directed and cut multi-shot AI short films knows what re
 | :--- | :--- |
 | **01 · Self-evolving production brain** | `lessons.mjs` (97 lines of stock Node) + versioned `lessons.jsonl`. Recalls stage-relevant lessons before shooting, captures verified findings automatically after feedback, and upgrades rules from `v1` to `v2`/`v3` (or retires them) when real shoots produce counter-examples. **Ships seeded with 74 verified field lessons (80 versioned entries).** |
 | **02 · 42-line entry + section router** | [SKILL.md](skills/humanistic-microfilm/SKILL.md) stays 42 lines. Fourteen craft manuals load strictly on demand via `guide.mjs`. Zero overhead on a one-line rewrite; full crew depth on multi-shot shoots. |
-| **03 · Zero-credit rehearsal engine** | 13 zero-dependency Node 22 CLIs (1,950+ lines, zero `npm install`). Computes 3D camera frustums and sightline occlusion SVGs, 30-case fast/slow cue stress tests, single-take failure backtracking solvers, and dual-screen viewing windows before spending a cent. |
-| **04 · Blind gates + frame forensics** | Strips director's notes into numbered blind screening packs (`screening_pack.mjs`), quarantines historical lessons before first reads, audits hidden AI cuts and LUFS/dBTP (`review_media.mjs`), and refuses to certify "confirmed master" without 1x full-speed watch/listen. |
+| **03 · Zero-credit rehearsal & precision render** | 14 zero-dependency Node 22 CLIs (3,000+ lines, zero `npm install`). Computes 3D camera frustums and sightline occlusion SVGs, 30-case fast/slow cue stress tests, single-take failure backtracking solvers, dual-screen viewing windows, plus deterministic HTML/CSS/SVG Code2Video rendering and independent frame verification. |
+| **04 · Blind gates + frame & byte forensics** | Strips director's notes into numbered blind screening packs (`screening_pack.mjs`), quarantines historical lessons before first reads, audits hidden AI cuts, LUFS/dBTP, MP4 `faststart`, and byte-level lossless audio `sha256` pass-through (`review_media.mjs`), and refuses to certify "confirmed master" without 1x full-speed watch/listen. |
 
 ---
 
@@ -215,9 +215,9 @@ evidence.
 
 ---
 
-## Compute before you burn credits: 13 zero-dependency CLIs
+## Compute before you burn credits: 14 zero-dependency CLIs
 
-Located in [skills/humanistic-microfilm/scripts/](skills/humanistic-microfilm/scripts) (1,950+ lines of stock Node 22). Every tool exposes `--json` output and uniform exit codes (`0` clean, `1` conflict detected, `2` invalid input/environment).
+Located in [skills/humanistic-microfilm/scripts/](skills/humanistic-microfilm/scripts) (3,000+ lines of stock Node 22). Every tool exposes `--json` output and uniform exit codes (`0` clean, `1` conflict detected, `2` invalid input/environment).
 
 ### 1. 3D blocking, sightlines, and one-sided props (`stage.mjs`)
 
@@ -266,7 +266,7 @@ Drop chained_followup     -> fits
 Drop side_backup          -> fits
 ```
 
-### Complete 13-tool reference
+### Complete 14-tool reference
 
 | Script | What it proves | FFmpeg |
 | :--- | :--- | :---: |
@@ -281,7 +281,8 @@ Drop side_backup          -> fits
 | `rushes.mjs` | Directory PTS timestamp scanner (VFR detection) and auto/manual cut contact sheets | Yes |
 | `evidence.mjs` | Exact display-order PNG frame extractor and fixed-step sampling miss-rate calculation | Yes |
 | `screening_pack.mjs` | Context-stripped numbered frame pages and per-page mono audio slices for blind cold reads | Yes |
-| `review_media.mjs` | Decode, near-black, silence, LUFS/dBTP, local-luma freeze regions (`--detail`), and hidden internal AI cuts | Yes |
+| `review_media.mjs` | Decode, near-black, silence, LUFS/dBTP, local-luma freeze regions (`--detail`), hidden AI cuts, MP4 `faststart` (`--require-faststart`), and lossless audio `sha256` verification (`--verify-audio-source`) | Yes |
+| `code2video.mjs` | Zero-dependency Chrome/Edge CDP + FFmpeg deterministic HTML/CSS/SVG frame renderer (with `--transparent` alpha overlays) and separate `verify.json` frame verifier | Yes |
 | `media.mjs` | Shared `ffprobe`/`ffmpeg` wrapper | Yes |
 
 ---
@@ -295,7 +296,7 @@ No automated tool signs off on artistic quality. [acceptance-gate.md](skills/hum
 3. **Candidate master (pending human full-speed watch):** complete export not yet watched and heard continuously at 1x speed on target playback.
 4. **Confirmed master:** granted only after full-speed watch, join verification, and sign-off on that exact file. Re-exporting resets status.
 
-Companion printable six-line sheet: [docs/checklist.md](docs/checklist.md).
+Companion printable six-line sheet: [docs/checklist.md](docs/checklist.md). Full release notes: [CHANGELOG.md](CHANGELOG.md).
 
 ---
 
