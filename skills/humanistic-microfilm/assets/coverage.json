@@ -1,0 +1,80 @@
+{
+  "title": "按下和松开",
+  "fps": 24,
+  "target_frames": 96,
+  "max_requests": 2,
+  "budget": 90,
+  "unit": "假设点数",
+  "sources": [
+    {
+      "id": "手部主条",
+      "status": "plan",
+      "requests": 1,
+      "cost": 45,
+      "frames": 72,
+      "usable": [
+        [
+          12,
+          60
+        ]
+      ]
+    },
+    {
+      "id": "由主条接出",
+      "status": "plan",
+      "requires": [
+        "手部主条"
+      ],
+      "requests": 1,
+      "cost": 45,
+      "frames": 72,
+      "usable": [
+        [
+          0,
+          60
+        ]
+      ]
+    },
+    {
+      "id": "侧面旧条",
+      "status": "have",
+      "frames": 72,
+      "usable": [
+        [
+          0,
+          72
+        ]
+      ]
+    }
+  ],
+  "shots": [
+    {
+      "id": "握住",
+      "frames": 48,
+      "options": [
+        {
+          "src": "手部主条",
+          "in_frame": 12
+        },
+        {
+          "src": "侧面旧条",
+          "in_frame": 0
+        }
+      ]
+    },
+    {
+      "id": "松开",
+      "frames": 48,
+      "options": [
+        {
+          "src": "由主条接出",
+          "in_frame": 8
+        },
+        {
+          "src": "侧面旧条",
+          "in_frame": 24
+        }
+      ]
+    }
+  ]
+}
